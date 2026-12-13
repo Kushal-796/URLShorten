@@ -13,6 +13,7 @@ from alembic import command
 from alembic.config import Config
 
 from app.config import Settings
+from app.db import create_db_pool
 from app.main import create_app
 
 DEFAULT_TEST_DATABASE_URL = "postgresql://postgres:postgres@localhost:5432/urlshortener"
@@ -123,3 +124,14 @@ async def db_conn(test_database_url: str) -> AsyncIterator[psycopg.AsyncConnecti
         test_database_url, autocommit=True
     ) as conn:
         yield conn
+
+
+@pytest.fixture
+async def db_pool(make_settings: Callable[..., Settings]):
+    """Async PostgreSQL connection pool for worker/cleanup integration tests."""
+    pool = create_db_pool(make_settings())
+    await pool.open(wait=True)
+    try:
+        yield pool
+    finally:
+        await pool.close()
