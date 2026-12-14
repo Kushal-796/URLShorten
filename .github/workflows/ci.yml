@@ -17,13 +17,13 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: urlshortener
+          POSTGRES_USER: ${{ secrets.POSTGRES_USER || 'postgres' }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD || 'postgres' }}
+          POSTGRES_DB: ${{ secrets.POSTGRES_DB || 'urlshortener' }}
         ports:
           - 5432:5432
         options: >-
-          --health-cmd="pg_isready -U postgres -d urlshortener"
+          --health-cmd="pg_isready -U ${{ secrets.POSTGRES_USER || 'postgres' }} -d ${{ secrets.POSTGRES_DB || 'urlshortener' }}"
           --health-interval=5s
           --health-timeout=5s
           --health-retries=10
@@ -39,8 +39,8 @@ jobs:
           --health-retries=10
 
     env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/urlshortener
-      REDIS_URL: redis://localhost:6379/0
+      DATABASE_URL: postgresql://${{ secrets.POSTGRES_USER || 'postgres' }}:${{ secrets.POSTGRES_PASSWORD || 'postgres' }}@localhost:5432/${{ secrets.POSTGRES_DB || 'urlshortener' }}
+      REDIS_URL: ${{ secrets.REDIS_URL || 'redis://localhost:6379/0' }}
 
     steps:
       - name: Checkout repository
