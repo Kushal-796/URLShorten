@@ -15,7 +15,10 @@ ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
-RUN groupadd --gid 10001 appgroup \
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --gid 10001 appgroup \
     && useradd --uid 10001 --gid 10001 --no-create-home --shell /sbin/nologin appuser
 
 WORKDIR /app
@@ -25,7 +28,14 @@ COPY alembic.ini /app/alembic.ini
 COPY alembic /app/alembic
 COPY app /app/app
 
-RUN chown -R 10001:10001 /app
+# Remove package managers from the final runtime image to reduce attack surface
+# and avoid vendored pip SBOM findings during vulnerability scans.
+RUN rm -rf /opt/venv/lib/python3.12/site-packages/pip* \
+           /opt/venv/bin/pip* \
+           /usr/local/lib/python3.12/site-packages/pip* \
+           /usr/local/lib/python3.12/site-packages/setuptools* \
+           /usr/local/bin/pip* \
+    && chown -R 10001:10001 /app
 
 USER 10001:10001
 
