@@ -1,0 +1,55 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: urlshortener-cleanup
+  namespace: urlshortener
+  labels:
+    app: urlshortener-cleanup
+spec:
+  schedule: "0 2 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            app: urlshortener-cleanup
+        spec:
+          restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+          containers:
+            - name: cleanup
+              image: ghcr.io/kushal-796/urlshorten:latest
+              imagePullPolicy: IfNotPresent
+              command:
+                - python
+                - -m
+                - app.cleanup
+              envFrom:
+                - configMapRef:
+                    name: urlshortener-config
+              env:
+                - name: DB_POOL_MAX_SIZE
+                  value: "2"
+                - name: DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: urlshortener-secret
+                      key: DATABASE_URL
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 200m
+                  memory: 128Mi

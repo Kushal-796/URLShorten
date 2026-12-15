@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: urlshortener-config
+  namespace: urlshortener
+data:
+  BASE_URL: "http://localhost"
+  CACHE_ENABLED: "true"
+  CACHE_MAX_TTL_SECONDS: "86400"
+  NEGATIVE_CACHE_TTL_SECONDS: "60"
+  REDIS_TIMEOUT_SECONDS: "0.2"
+  REDIS_CLICK_STREAM: "clicks"
+  REDIS_CONSUMER_GROUP: "click_workers"
+  WORKER_METRICS_PORT: "9100"
+  CLEANUP_EXPIRED_GRACE_HOURS: "0"
+  CLEANUP_CLICK_RETENTION_DAYS: "30"
+  # Connection pool budget across pods:
+  # Max API pods (6) * 10 + worker (1) * 5 + migration/cleanup (2) = 67 < Postgres max_connections (100).
+  DB_POOL_MIN_SIZE: "2"
+  DB_POOL_MAX_SIZE: "10"
+  DB_CONNECT_TIMEOUT_SECONDS: "3.0"
+  POSTGRES_DB: "urlshortener"
+  POSTGRES_USER: "postgres"

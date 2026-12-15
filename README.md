@@ -8,24 +8,28 @@ A fault-tolerant URL shortener and click analytics service built with **FastAPI*
 Client
   │
   ▼
-NGINX (rate limit 429 on /shorten only)
+NGINX (Compose) or NGINX Gateway Fabric (Kubernetes — rate limit 429 on /shorten only)
   │
   ▼
-FastAPI ──────────► Redis (URL cache + click stream)
-  │                    │
-  │                    ▼
-  │               Click worker (same image)
-  │                    │
-  └────► PostgreSQL ◄──┘
+FastAPI (x 2-6 HPA) ──► Redis (URL cache + click stream)
+  │                        │
+  │                        ▼
+  │                   Click worker (same image)
+  │                        │
+  └──────► PostgreSQL ◄────┘
 ```
 
 ## Quick Start
 
+**Docker Compose:**
 ```bash
 docker compose up -d --build --wait
 ```
 
-See [DEMO.md](DEMO.md) for step-by-step verification commands (creating links, `302` redirects, `/stats/{code}`, rate-limit testing, Redis outage fallback, and killing the worker mid-stream).
+See [DEMO.md](DEMO.md) for step-by-step Compose verification commands (creating links, `302` redirects, `/stats/{code}`, rate-limit testing, Redis outage fallback, and killing the worker mid-stream).
+
+**Kubernetes (Kind / Minikube + NGINX Gateway Fabric):**
+See [k8s/README.md](k8s/README.md) for deploying the full Kubernetes stack (Gateway API `Gateway` + separate `HTTPRoute`s + `/shorten` `RateLimitPolicy`, `StatefulSet` Postgres, `PVC` Redis, Alembic migration `Job`, cleanup `CronJob`, `maxUnavailable: 0` + `preStop` rolling updates, and `2–6` pod CPU HPA).
 
 ## Key Design Decisions & Trade-offs
 
@@ -49,3 +53,7 @@ The GitHub Actions workflow in [.github/workflows/ci.yml](.github/workflows/ci.y
 1. **Integration tests**: Runs `alembic upgrade head` and `pytest -v` against PostgreSQL 16 and Redis 7 service containers.
 2. **Container build & Trivy scan**: Builds the multi-stage non-root image (`USER 10001:10001`, test tools excluded via `requirements-dev.txt`) and scans it with Trivy (`CRITICAL,HIGH`, `ignore-unfixed: true`, `exit-code: 1`).
 3. **Publish**: On `main`, pushes `:sha-<short>` and `:latest` tags to `ghcr.io` using `GITHUB_TOKEN` with minimal `permissions`. All workflow actions are pinned to full commit SHAs.
+
+
+docker start urlshortener-control-plane
+kubectl -n urlshortener get pods
