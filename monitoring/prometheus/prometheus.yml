@@ -1,0 +1,14 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: urlshortener-api
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["api:8000"]
+
+  - job_name: urlshortener-worker
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["worker:9100"]
